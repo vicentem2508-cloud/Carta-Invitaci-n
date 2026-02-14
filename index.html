@@ -82,7 +82,6 @@
       border: 2px solid rgba(0,0,0,.12);
     }
 
-    /* Botones YES extra que aparecen */
     .yes-clone{
       position:absolute;
       background:var(--accent);
@@ -101,7 +100,6 @@
       to   { transform: scale(1); opacity:1; }
     }
 
-    /* Sello con año */
     .stamp{
       position:absolute;
       right:18px;
@@ -112,7 +110,6 @@
       opacity:.95;
     }
 
-    /* Pantalla final */
     .overlay{
       position:absolute; inset:0;
       background: rgba(255,182,193,.92);
@@ -135,7 +132,6 @@
       font-weight:600;
     }
 
-    /* Botón música flotante */
     .music-btn{
       position:fixed;
       left:16px;
@@ -151,14 +147,23 @@
       border: 2px solid rgba(0,0,0,.12);
       box-shadow: 0 10px 20px rgba(0,0,0,.10);
       user-select:none;
+      -webkit-tap-highlight-color: transparent;
     }
     .music-btn:active{ transform: scale(.98); }
+
+    /* Contenedor invisible del reproductor */
+    #ytPlayer {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 1px;
+      height: 1px;
+    }
   </style>
 </head>
 
 <body>
   <div class="card" id="card">
-    <!-- sello (año editable) -->
     <svg class="stamp" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="stamp">
       <path d="M60 6 C64 12,72 10,76 14 C80 18,78 26,82 30 C86 34,94 32,98 36
                C102 40,100 48,104 52 C108 56,116 54,114 60 C112 66,104 64,102 70
@@ -191,57 +196,131 @@
     </div>
   </div>
 
-  <!-- Botón música -->
-  <button id="musicBtn" class="music-btn">🎵 Música</button>
+  <button id="musicBtn" class="music-btn">🔇 Música (mute)</button>
+  <div id="ytPlayer"></div>
 
-  <!-- Reproductor oculto (YouTube) -->
-  <iframe
-    id="ytPlayer"
-    width="1"
-    height="1"
-    style="position:fixed; left:-9999px; top:-9999px;"
-    frameborder="0"
-    allow="autoplay; encrypted-media"
-    allowfullscreen
-  ></iframe>
+  <!-- YouTube IFrame API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
 
   <script>
-    // Lee nombre y año desde la URL: ?name=Isidora%20Goicochea&year=2026
+    // ===== Params URL =====
     const params = new URLSearchParams(location.search);
     const name = (params.get("name") || "").trim();
     const year = (params.get("year") || "2026").trim();
 
-    const title = document.getElementById("title");
     const sub = document.getElementById("sub");
     const yearText = document.getElementById("yearText");
-
     if (name) sub.textContent = `for ${name} 💌`;
     yearText.textContent = year || "2026";
 
+    // ===== Elements =====
     const card = document.getElementById("card");
-    const btns = document.getElementById("btns");
     const noBtn = document.getElementById("noBtn");
     const yesBtn = document.getElementById("yesBtn");
     const overlay = document.getElementById("overlay");
     const finalTitle = document.getElementById("finalTitle");
 
-    // ===== Música: YouTube embed (Justin Bieber - One Less Lonely Girl) =====
+    // ===== Música: Safari-friendly =====
     const musicBtn = document.getElementById("musicBtn");
-    const ytPlayer = document.getElementById("ytPlayer");
     const videoId = "XCO0xgQcOwI"; // One Less Lonely Girl (YouTube)
 
-    function startMusic(){
-      // Seteamos el src solo una vez (si no, se reinicia)
-      if (!ytPlayer.src) {
-        ytPlayer.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&loop=1&playlist=${videoId}&controls=0`;
-        musicBtn.textContent = "🎵 Música: ON";
+    let player = null;
+
+    // Estos flags arreglan el caso: el usuario toca ANTES de que cargue el player
+    let userWantsSound = false;
+    let soundEnabled = false;
+
+    function updateMusicBtn(){
+      if (!player) {
+        musicBtn.textContent = userWantsSound ? "🎵 Música (cargando...)" : "🔇 Música (mute)";
+        return;
+      }
+      musicBtn.textContent = player.isMuted() ? "🔇 Música (mute)" : "🎵 Música (ON)";
+    }
+
+    function unmuteAndPlay(){
+      if (!player) return;
+      try{
+        player.unMute();
+        player.setVolume(100);
+        player.playVideo();
+      }catch(_){}
+      updateMusicBtn();
+    }
+
+    function requestSound(){
+      userWantsSound = true;
+      updateMusicBtn();
+
+      // Si ya está listo el player, activamos inmediatamente
+      if (player && !soundEnabled) {
+        unmuteAndPlay();
+        soundEnabled = true;
       }
     }
-    musicBtn.addEventListener("click", startMusic);
+
+    // Mejor para iPhone: touchstart
+    window.addEventListener("touchstart", requestSound, { passive: true });
+    window.addEventListener("pointerdown", requestSound);
+
+    // Botón música: toggle mute/unmute
+    musicBtn.addEventListener("click", (e) => {
+      e.stopPropagation(); // evita dobles eventos en móvil
+
+      // Si aún no hay player, igual marcamos intención
+      requestSound();
+
+      if (!player) return;
+
+      if (player.isMuted()) {
+        unmuteAndPlay();
+        soundEnabled = true;
+      } else {
+        player.mute();
+        soundEnabled = false;
+        updateMusicBtn();
+      }
+    });
+
+    // YouTube API callback
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player("ytPlayer", {
+        videoId,
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          loop: 1,
+          playlist: videoId,
+          playsinline: 1,
+          modestbranding: 1
+        },
+        events: {
+          onReady: (e) => {
+            // Arranca apenas carga: en mute (permitido)
+            try{
+              e.target.mute();
+              e.target.playVideo();
+            }catch(_){}
+            updateMusicBtn();
+
+            // Si el usuario tocó antes, activamos sonido ahora mismo
+            if (userWantsSound && !soundEnabled) {
+              unmuteAndPlay();
+              soundEnabled = true;
+            }
+          },
+          onStateChange: (ev) => {
+            // Si por alguna razón se pausa, y el usuario pidió sonido, reanudar
+            if (userWantsSound && ev.data === YT.PlayerState.PAUSED) {
+              try{ player.playVideo(); }catch(_){}
+            }
+          }
+        }
+      });
+    }
+    window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
 
     // ===== Interacción NO / YES =====
-
-    // Mueve el NO a una posición aleatoria (dentro de la tarjeta)
     function moveNo(){
       const cardRect = card.getBoundingClientRect();
       const noRect = noBtn.getBoundingClientRect();
@@ -258,11 +337,9 @@
       noBtn.style.top = `${y}px`;
     }
 
-    // Crea un YES extra en una zona central (para que se vea como tus fotos)
     function spawnYes(){
       const cardRect = card.getBoundingClientRect();
 
-      // zona "media-baja" parecida al ejemplo
       const zoneLeft = cardRect.width * 0.18;
       const zoneRight = cardRect.width * 0.82;
       const zoneTop = cardRect.height * 0.45;
@@ -277,20 +354,18 @@
       b.style.left = `${x}px`;
       b.style.top = `${y}px`;
 
-      // Al apretar cualquier YES, gana
       b.addEventListener("click", onYes);
       card.appendChild(b);
     }
 
     function onYes(){
-      // arrancar música al aceptar (gesto del usuario, no se bloquea)
-      startMusic();
+      // Asegurar sonido al aceptar (si ya tocó alguna vez, sonará)
+      requestSound();
 
       overlay.classList.add("show");
       finalTitle.textContent = name ? `¡Sii, ${name}! 💖` : "¡Sii! 💖";
     }
 
-    // Interacción: el NO se escapa al pasar el mouse o intentar click
     noBtn.addEventListener("mouseenter", () => { moveNo(); spawnYes(); });
     noBtn.addEventListener("click", (e) => { e.preventDefault(); moveNo(); spawnYes(); spawnYes(); });
 
