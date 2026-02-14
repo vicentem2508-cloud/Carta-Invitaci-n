@@ -134,6 +134,25 @@
       color: rgba(0,0,0,.5);
       font-weight:600;
     }
+
+    /* Botón música flotante */
+    .music-btn{
+      position:fixed;
+      left:16px;
+      bottom:16px;
+      z-index:9999;
+      border:0;
+      border-radius:10px;
+      padding:12px 16px;
+      font-weight:800;
+      cursor:pointer;
+      background:white;
+      color: var(--accent);
+      border: 2px solid rgba(0,0,0,.12);
+      box-shadow: 0 10px 20px rgba(0,0,0,.10);
+      user-select:none;
+    }
+    .music-btn:active{ transform: scale(.98); }
   </style>
 </head>
 
@@ -172,6 +191,20 @@
     </div>
   </div>
 
+  <!-- Botón música -->
+  <button id="musicBtn" class="music-btn">🎵 Música</button>
+
+  <!-- Reproductor oculto (YouTube) -->
+  <iframe
+    id="ytPlayer"
+    width="1"
+    height="1"
+    style="position:fixed; left:-9999px; top:-9999px;"
+    frameborder="0"
+    allow="autoplay; encrypted-media"
+    allowfullscreen
+  ></iframe>
+
   <script>
     // Lee nombre y año desde la URL: ?name=Isidora%20Goicochea&year=2026
     const params = new URLSearchParams(location.search);
@@ -191,6 +224,22 @@
     const yesBtn = document.getElementById("yesBtn");
     const overlay = document.getElementById("overlay");
     const finalTitle = document.getElementById("finalTitle");
+
+    // ===== Música: YouTube embed (Justin Bieber - One Less Lonely Girl) =====
+    const musicBtn = document.getElementById("musicBtn");
+    const ytPlayer = document.getElementById("ytPlayer");
+    const videoId = "XCO0xgQcOwI"; // One Less Lonely Girl (YouTube)
+
+    function startMusic(){
+      // Seteamos el src solo una vez (si no, se reinicia)
+      if (!ytPlayer.src) {
+        ytPlayer.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&loop=1&playlist=${videoId}&controls=0`;
+        musicBtn.textContent = "🎵 Música: ON";
+      }
+    }
+    musicBtn.addEventListener("click", startMusic);
+
+    // ===== Interacción NO / YES =====
 
     // Mueve el NO a una posición aleatoria (dentro de la tarjeta)
     function moveNo(){
@@ -234,6 +283,9 @@
     }
 
     function onYes(){
+      // arrancar música al aceptar (gesto del usuario, no se bloquea)
+      startMusic();
+
       overlay.classList.add("show");
       finalTitle.textContent = name ? `¡Sii, ${name}! 💖` : "¡Sii! 💖";
     }
