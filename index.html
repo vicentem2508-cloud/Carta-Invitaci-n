@@ -15,12 +15,180 @@
       --card:#ffb6c1;
       --accent:#e84b3c;
       --shadow: 0 12px 30px rgba(0,0,0,.12);
+      --paper:#fff2d8;
+      --env:#f1c7a6;
+      --env2:#e8b990;
+      --line:#d49f7a;
     }
+
+    *{ box-sizing:border-box; }
+
     body{
-      margin:0; min-height:100vh; display:grid; place-items:center;
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
       background:var(--bg);
       font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      overflow:hidden;
+      -webkit-tap-highlight-color: transparent;
     }
+
+    /* ===== Intro: Sobre ===== */
+    .intro{
+      position:fixed;
+      inset:0;
+      display:grid;
+      place-items:center;
+      padding:24px;
+      transition: opacity .35s ease, transform .35s ease;
+    }
+
+    .introTitle{
+      position:absolute;
+      top:22px;
+      left:50%;
+      transform:translateX(-50%);
+      color: rgba(0,0,0,.45);
+      font-weight:800;
+      font-size:14px;
+      text-align:center;
+      line-height:1.3;
+      padding: 0 18px;
+    }
+
+    .envelopeWrap{
+      width:min(420px, 88vw);
+      height:min(320px, 55vh);
+      display:grid;
+      place-items:center;
+    }
+
+    .envelope{
+      width: 340px;
+      max-width: 88vw;
+      height: 220px;
+      position:relative;
+      cursor:pointer;
+      user-select:none;
+      transform: translateZ(0);
+      filter: drop-shadow(0 20px 28px rgba(0,0,0,.18));
+    }
+
+    .envBody{
+      position:absolute;
+      inset:0;
+      background: linear-gradient(180deg, var(--env) 0%, var(--env2) 100%);
+      border-radius: 14px;
+      overflow:hidden;
+      border: 2px solid rgba(0,0,0,.05);
+    }
+
+    /* solapa (flap) */
+    .flap{
+      position:absolute;
+      left:0; top:0;
+      width:100%;
+      height:60%;
+      transform-origin: top center;
+      background: linear-gradient(180deg, #f6d3b8 0%, #eebf9f 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+      border: 2px solid rgba(0,0,0,.04);
+      border-bottom:0;
+      transition: transform .7s cubic-bezier(.2,.9,.2,1);
+      z-index:4;
+    }
+
+    /* carta */
+    .letter{
+      position:absolute;
+      left:50%;
+      bottom:14px;
+      width:86%;
+      height:82%;
+      transform: translateX(-50%);
+      background: var(--paper);
+      border-radius: 12px;
+      border: 2px solid rgba(0,0,0,.06);
+      z-index:2;
+      overflow:hidden;
+      transition: transform .75s cubic-bezier(.2,.9,.2,1);
+    }
+
+    .letter:before{
+      content:"";
+      position:absolute;
+      inset:18px;
+      border-radius: 10px;
+      border: 2px dashed rgba(232,75,60,.28);
+    }
+
+    .seal{
+      position:absolute;
+      left:50%;
+      top:54%;
+      transform: translate(-50%,-50%);
+      width:56px; height:56px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 10px 18px rgba(232,75,60,.25);
+      z-index:5;
+      display:grid;
+      place-items:center;
+      color:white;
+      font-weight:900;
+    }
+
+    .hint{
+      position:absolute;
+      bottom:18px;
+      left:50%;
+      transform:translateX(-50%);
+      color: rgba(0,0,0,.45);
+      font-weight:800;
+      font-size:14px;
+      text-align:center;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.55);
+      border: 1px solid rgba(0,0,0,.06);
+      backdrop-filter: blur(4px);
+    }
+
+    /* Estado abierto: animación */
+    body.opening .flap{
+      transform: rotateX(170deg);
+    }
+    body.opening .letter{
+      transform: translateX(-50%) translateY(-85px);
+    }
+
+    body.opened .intro{
+      opacity:0;
+      pointer-events:none;
+      transform: scale(1.02);
+    }
+
+    /* ===== Tu tarjeta ===== */
+    .screen{
+      position:fixed;
+      inset:0;
+      display:grid;
+      place-items:center;
+      padding:20px;
+      opacity:0;
+      pointer-events:none;
+      transform: translateY(10px);
+      transition: opacity .35s ease, transform .35s ease;
+    }
+    body.opened .screen{
+      opacity:1;
+      pointer-events:auto;
+      transform: translateY(0);
+    }
+
     .card{
       width:min(720px, 86vw);
       height:min(820px, 86vh);
@@ -132,74 +300,73 @@
       font-weight:600;
     }
 
-    .music-btn{
+    /* YouTube invisible */
+    #ytPlayer{
       position:fixed;
-      left:16px;
-      bottom:16px;
-      z-index:9999;
-      border:0;
-      border-radius:10px;
-      padding:12px 16px;
-      font-weight:800;
-      cursor:pointer;
-      background:white;
-      color: var(--accent);
-      border: 2px solid rgba(0,0,0,.12);
-      box-shadow: 0 10px 20px rgba(0,0,0,.10);
-      user-select:none;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .music-btn:active{ transform: scale(.98); }
-
-    /* Contenedor invisible del reproductor */
-    #ytPlayer {
-      position: fixed;
-      left: -9999px;
-      top: -9999px;
-      width: 1px;
-      height: 1px;
+      left:-9999px; top:-9999px;
+      width:1px; height:1px;
     }
   </style>
 </head>
 
 <body>
-  <div class="card" id="card">
-    <svg class="stamp" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="stamp">
-      <path d="M60 6 C64 12,72 10,76 14 C80 18,78 26,82 30 C86 34,94 32,98 36
-               C102 40,100 48,104 52 C108 56,116 54,114 60 C112 66,104 64,102 70
-               C100 76,108 84,104 88 C100 92,92 90,88 94 C84 98,86 106,80 108
-               C74 110,68 104,60 114 C52 104,46 110,40 108 C34 106,36 98,32 94
-               C28 90,20 92,16 88 C12 84,20 76,18 70 C16 64,8 66,6 60
-               C4 54,12 56,16 52 C20 48,18 40,22 36 C26 32,34 34,38 30
-               C42 26,40 18,44 14 C48 10,56 12,60 6 Z"
-            fill="#fff2d8" stroke="#f3d6b8" stroke-width="3"/>
-      <rect x="28" y="28" width="64" height="64" rx="10" fill="none" stroke="#f0caa8" stroke-width="2"/>
-      <path d="M40 56c6-10 14-10 20 0c6-10 14-10 20 0" fill="none" stroke="#e84b3c" stroke-width="3" stroke-linecap="round"/>
-      <path d="M48 74c8 10 16 10 24 0" fill="none" stroke="#e84b3c" stroke-width="3" stroke-linecap="round"/>
-      <text id="yearText" x="60" y="105" text-anchor="middle"
-            font-family="Inter, system-ui, Segoe UI, Arial" font-size="14" fill="#333" font-weight="800">2026</text>
-    </svg>
-
-    <h1 id="title">Will you<br>be my<br>valentine?</h1>
-    <div class="sub" id="sub">Isidora Goicochea 💌</div>
-
-    <div class="btns" id="btns">
-      <button class="btn yes" id="yesBtn">YES!</button>
-      <button class="btn no" id="noBtn">no</button>
+  <!-- INTRO SOBRE -->
+  <div class="intro" id="intro">
+    <div class="introTitle">
+      💌 Tienes una carta…<br>tócala para abrirla
     </div>
 
-    <div class="overlay" id="overlay">
-      <div>
-        <h2 id="finalTitle">SII, sabia que tomarías la desición correcta jeje! 💖</h2>
-        <p id="finalSub">Te amo mucho mi vida hermosa. Feliz San Valentín ✨</p>
+    <div class="envelopeWrap">
+      <div class="envelope" id="envelope" aria-label="abrir carta">
+        <div class="envBody"></div>
+        <div class="letter"></div>
+        <div class="flap"></div>
+        <div class="seal">♡</div>
+      </div>
+    </div>
+
+    <div class="hint">Toca el sobre para descubrir lo que hay dentro ✨</div>
+  </div>
+
+  <!-- PANTALLA TARJETA -->
+  <div class="screen" id="screen">
+    <div class="card" id="card">
+      <!-- sello (año editable) -->
+      <svg class="stamp" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="stamp">
+        <path d="M60 6 C64 12,72 10,76 14 C80 18,78 26,82 30 C86 34,94 32,98 36
+                 C102 40,100 48,104 52 C108 56,116 54,114 60 C112 66,104 64,102 70
+                 C100 76,108 84,104 88 C100 92,92 90,88 94 C84 98,86 106,80 108
+                 C74 110,68 104,60 114 C52 104,46 110,40 108 C34 106,36 98,32 94
+                 C28 90,20 92,16 88 C12 84,20 76,18 70 C16 64,8 66,6 60
+                 C4 54,12 56,16 52 C20 48,18 40,22 36 C26 32,34 34,38 30
+                 C42 26,40 18,44 14 C48 10,56 12,60 6 Z"
+              fill="#fff2d8" stroke="#f3d6b8" stroke-width="3"/>
+        <rect x="28" y="28" width="64" height="64" rx="10" fill="none" stroke="#f0caa8" stroke-width="2"/>
+        <path d="M40 56c6-10 14-10 20 0c6-10 14-10 20 0" fill="none" stroke="#e84b3c" stroke-width="3" stroke-linecap="round"/>
+        <path d="M48 74c8 10 16 10 24 0" fill="none" stroke="#e84b3c" stroke-width="3" stroke-linecap="round"/>
+        <text id="yearText" x="60" y="105" text-anchor="middle"
+              font-family="Inter, system-ui, Segoe UI, Arial" font-size="14" fill="#333" font-weight="800">2026</text>
+      </svg>
+
+      <h1 id="title">Will you<br>be my<br>valentine?</h1>
+      <div class="sub" id="sub">Isidora Goicochea 💌</div>
+
+      <div class="btns" id="btns">
+        <button class="btn yes" id="yesBtn">YES!</button>
+        <button class="btn no" id="noBtn">no</button>
+      </div>
+
+      <div class="overlay" id="overlay">
+        <div>
+          <h2 id="finalTitle">SII, sabia que tomarías la desición correcta jeje! 💖</h2>
+          <p id="finalSub">Te amo mucho mi vida hermosa. Feliz San Valentín ✨</p>
+        </div>
       </div>
     </div>
   </div>
 
-  <button id="musicBtn" class="music-btn">🔇 Música (mute)</button>
+  <!-- YouTube Player hidden -->
   <div id="ytPlayer"></div>
-
-  <!-- YouTube IFrame API -->
   <script src="https://www.youtube.com/iframe_api"></script>
 
   <script>
@@ -213,81 +380,29 @@
     if (name) sub.textContent = `for ${name} 💌`;
     yearText.textContent = year || "2026";
 
-    // ===== Elements =====
+    // ===== Card elements =====
     const card = document.getElementById("card");
     const noBtn = document.getElementById("noBtn");
     const yesBtn = document.getElementById("yesBtn");
     const overlay = document.getElementById("overlay");
     const finalTitle = document.getElementById("finalTitle");
 
-    // ===== Música: Safari-friendly =====
-    const musicBtn = document.getElementById("musicBtn");
-    const videoId = "XCO0xgQcOwI"; // One Less Lonely Girl (YouTube)
+    // ===== Intro elements =====
+    const envelope = document.getElementById("envelope");
+    let alreadyOpened = false;
 
+    // ===== Música (arranca cuando abre la carta) =====
+    const videoId = "XCO0xgQcOwI"; // One Less Lonely Girl
     let player = null;
+    let apiReady = false;
+    let startMusicRequested = false;
 
-    // Estos flags arreglan el caso: el usuario toca ANTES de que cargue el player
-    let userWantsSound = false;
-    let soundEnabled = false;
-
-    function updateMusicBtn(){
-      if (!player) {
-        musicBtn.textContent = userWantsSound ? "🎵 Música (cargando...)" : "🔇 Música (mute)";
-        return;
-      }
-      musicBtn.textContent = player.isMuted() ? "🔇 Música (mute)" : "🎵 Música (ON)";
-    }
-
-    function unmuteAndPlay(){
-      if (!player) return;
-      try{
-        player.unMute();
-        player.setVolume(100);
-        player.playVideo();
-      }catch(_){}
-      updateMusicBtn();
-    }
-
-    function requestSound(){
-      userWantsSound = true;
-      updateMusicBtn();
-
-      // Si ya está listo el player, activamos inmediatamente
-      if (player && !soundEnabled) {
-        unmuteAndPlay();
-        soundEnabled = true;
-      }
-    }
-
-    // Mejor para iPhone: touchstart
-    window.addEventListener("touchstart", requestSound, { passive: true });
-    window.addEventListener("pointerdown", requestSound);
-
-    // Botón música: toggle mute/unmute
-    musicBtn.addEventListener("click", (e) => {
-      e.stopPropagation(); // evita dobles eventos en móvil
-
-      // Si aún no hay player, igual marcamos intención
-      requestSound();
-
-      if (!player) return;
-
-      if (player.isMuted()) {
-        unmuteAndPlay();
-        soundEnabled = true;
-      } else {
-        player.mute();
-        soundEnabled = false;
-        updateMusicBtn();
-      }
-    });
-
-    // YouTube API callback
-    function onYouTubeIframeAPIReady() {
+    function onYouTubeIframeAPIReady(){
+      apiReady = true;
       player = new YT.Player("ytPlayer", {
         videoId,
         playerVars: {
-          autoplay: 1,
+          autoplay: 0,
           controls: 0,
           loop: 1,
           playlist: videoId,
@@ -295,32 +410,52 @@
           modestbranding: 1
         },
         events: {
-          onReady: (e) => {
-            // Arranca apenas carga: en mute (permitido)
+          onReady: () => {
+            // Pre-carga sin sonido (para que salga rápido al abrir)
             try{
-              e.target.mute();
-              e.target.playVideo();
+              player.mute();
+              player.cueVideoById(videoId);
             }catch(_){}
-            updateMusicBtn();
-
-            // Si el usuario tocó antes, activamos sonido ahora mismo
-            if (userWantsSound && !soundEnabled) {
-              unmuteAndPlay();
-              soundEnabled = true;
-            }
-          },
-          onStateChange: (ev) => {
-            // Si por alguna razón se pausa, y el usuario pidió sonido, reanudar
-            if (userWantsSound && ev.data === YT.PlayerState.PAUSED) {
-              try{ player.playVideo(); }catch(_){}
-            }
+            if (startMusicRequested) startMusicNow();
           }
         }
       });
     }
     window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
 
-    // ===== Interacción NO / YES =====
+    function startMusicNow(){
+      startMusicRequested = true;
+      if (!player) return;
+      try{
+        player.unMute();
+        player.setVolume(100);
+        player.playVideo();
+      }catch(_){}
+    }
+
+    // ===== Animación abrir carta + mostrar tarjeta =====
+    function openEnvelope(){
+      if (alreadyOpened) return;
+      alreadyOpened = true;
+
+      // 1) música (esto ocurre dentro del gesto del usuario)
+      if (apiReady && player) startMusicNow();
+      else startMusicRequested = true;
+
+      // 2) animación
+      document.body.classList.add("opening");
+
+      // 3) cuando termina, mostrar tarjeta
+      setTimeout(() => {
+        document.body.classList.add("opened");
+      }, 750);
+    }
+
+    // En iPhone: touchstart es más confiable
+    envelope.addEventListener("touchstart", (e) => { e.preventDefault(); openEnvelope(); }, { passive:false });
+    envelope.addEventListener("click", openEnvelope);
+
+    // ===== Interacción NO / YES (igual que antes) =====
     function moveNo(){
       const cardRect = card.getBoundingClientRect();
       const noRect = noBtn.getBoundingClientRect();
@@ -359,9 +494,6 @@
     }
 
     function onYes(){
-      // Asegurar sonido al aceptar (si ya tocó alguna vez, sonará)
-      requestSound();
-
       overlay.classList.add("show");
       finalTitle.textContent = name ? `¡Sii, ${name}! 💖` : "¡Sii! 💖";
     }
